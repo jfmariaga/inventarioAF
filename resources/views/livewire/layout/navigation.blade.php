@@ -64,7 +64,7 @@ new class extends Component
             </a>
         @endcan
 
-        @canany(['admin.usuarios', 'admin.periodos', 'admin.catalogos', 'admin.activos', 'admin.novedades', 'inventario.exportar'])
+        @canany(['admin.usuarios', 'admin.periodos', 'admin.catalogos', 'admin.activos', 'admin.novedades', 'admin.inventariados', 'inventario.exportar'])
             <div x-show="!$store.sidebar.collapsed || sidebar" class="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Administración</div>
 
             @can('admin.usuarios')
@@ -110,6 +110,15 @@ new class extends Component
                           {{ request()->routeIs('admin.novedades') ? 'bg-brand-600 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white' }}">
                     <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
                     <span x-show="!$store.sidebar.collapsed || sidebar">Novedades de inventario</span>
+                </a>
+            @endcan
+            @can('admin.inventariados')
+                <a href="{{ route('admin.inventariados') }}" wire:navigate
+                   :title="$store.sidebar.collapsed ? 'Activos inventariados' : null"
+                   class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors
+                          {{ request()->routeIs('admin.inventariados') ? 'bg-brand-600 text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white' }}">
+                    <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    <span x-show="!$store.sidebar.collapsed || sidebar">Activos inventariados</span>
                 </a>
             @endcan
             @can('inventario.exportar')

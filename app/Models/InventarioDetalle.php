@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class InventarioDetalle extends Model
 {
@@ -102,6 +103,74 @@ class InventarioDetalle extends Model
             'reservado_por' => null,
             'reservado_en' => null,
         ])->save();
+    }
+
+    /**
+     * Revierte el registro a "pendiente" (no inventariado): limpia los datos
+     * capturados y borra del disco las fotos vigentes y anteriores. Un archivo
+     * que aún referencia otro registro (p. ej. la novedad de la que salió un
+     * sobrante) no se borra del disco. Devuelve cuántos archivos borró.
+     */
+    public function marcarComoNoInventariado(int $userId): int
+    {
+        $columnas = ['foto_equipo_path', 'foto_placa_path', 'foto_equipo_path_anterior', 'foto_placa_path_anterior'];
+
+        $rutas = collect($columnas)
+            ->map(fn (string $columna) => $this->{$columna})
+            ->filter()
+            ->unique()
+            ->values();
+
+        $this->forceFill([
+            'estado' => 'pendiente',
+            'ubicacion' => null,
+            'ubicacion_id' => null,
+            'condicion' => null,
+            'motivo_desuso' => null,
+            'observacion' => null,
+            'foto_equipo_path' => null,
+            'foto_placa_path' => null,
+            'foto_equipo_path_anterior' => null,
+            'foto_placa_path_anterior' => null,
+            'fotos_reemplazadas_en' => null,
+            'reservado_por' => null,
+            'reservado_en' => null,
+            'actualizado_por' => $userId,
+        ])->save();
+
+        $disco = Storage::disk('local');
+        $borrados = 0;
+
+        foreach ($rutas as $ruta) {
+            if ($this->rutaReferenciadaEnOtroRegistro($ruta, $columnas)) {
+                continue;
+            }
+
+            if ($disco->exists($ruta) && $disco->delete($ruta)) {
+                $borrados++;
+            }
+        }
+
+        return $borrados;
+    }
+
+    private function rutaReferenciadaEnOtroRegistro(string $ruta, array $columnas): bool
+    {
+        $enDetalles = DB::table('inventario_detalles')
+            ->where(function ($query) use ($ruta, $columnas) {
+                foreach ($columnas as $columna) {
+                    $query->orWhere($columna, $ruta);
+                }
+            })
+            ->exists();
+
+        if ($enDetalles) {
+            return true;
+        }
+
+        return DB::table('novedades_activos')
+            ->where(fn ($query) => $query->where('foto_equipo_path', $ruta)->orWhere('foto_placa_path', $ruta))
+            ->exists();
     }
 
     public function reservadaPorOtro(int $userId, int $minutosExpiracion): bool

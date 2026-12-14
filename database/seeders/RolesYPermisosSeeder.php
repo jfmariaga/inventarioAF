@@ -24,6 +24,7 @@ class RolesYPermisosSeeder extends Seeder
             'admin.catalogos',
             'admin.activos',
             'admin.novedades',
+            'admin.inventariados',
         ];
 
         foreach ($permisos as $permiso) {

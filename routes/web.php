@@ -62,6 +62,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:admin.novedades')
         ->name('admin.novedades');
 
+    Volt::route('admin/inventariados', 'admin.activos-inventariados')
+        ->middleware('can:admin.inventariados')
+        ->name('admin.inventariados');
+
     Volt::route('admin/exportaciones', 'admin.solicitar-exportacion')
         ->middleware('can:inventario.exportar')
         ->name('admin.exportaciones');
