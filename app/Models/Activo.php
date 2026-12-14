@@ -55,28 +55,25 @@ class Activo extends Model
     }
 
     /**
-     * Hijos del activo padre (mismo número base, sufijo mayor a 0), ordenados
-     * por sufijo. Vacío si el activo no es padre.
+     * Familia completa del activo: el padre (-0) y todos los hijos (-1, -2...)
+     * que comparten el número base, ordenados por sufijo. Incluye al propio
+     * activo. Si el número no tiene formato "base-sufijo", es solo él mismo.
      */
-    public function hijos(): Collection
+    public function familia(): Collection
     {
-        if (! $this->esPadre()) {
-            return new Collection;
+        $base = $this->baseNumero();
+
+        if ($base === null) {
+            return new Collection([$this]);
         }
 
-        $base = $this->baseNumero();
         $baseEscapada = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $base);
 
         return static::with('centroCostos')
             ->where('numero_activo', 'like', "{$baseEscapada}-%")
-            ->where('id', '!=', $this->id)
             ->get()
-            ->filter(function (Activo $hijo) use ($base) {
-                $sufijo = substr($hijo->numero_activo, strlen($base) + 1);
-
-                return ctype_digit($sufijo) && (int) $sufijo > 0;
-            })
-            ->sortBy(fn (Activo $hijo) => (int) substr($hijo->numero_activo, strlen($base) + 1))
+            ->filter(fn (Activo $miembro) => ctype_digit(substr($miembro->numero_activo, strlen($base) + 1)))
+            ->sortBy(fn (Activo $miembro) => (int) substr($miembro->numero_activo, strlen($base) + 1))
             ->values();
     }
 

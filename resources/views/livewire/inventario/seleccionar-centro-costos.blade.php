@@ -76,8 +76,8 @@ new #[Layout('layouts.app')] class extends Component
             ->limit(20)
             ->get();
 
-        // Si un resultado es activo padre (termina en -0), se traen también
-        // sus hijos (-1, -2...) justo debajo de él, aunque tengan otra placa.
+        // Por cada resultado se trae su familia completa: el padre (-0) y
+        // todos los hijos (-1, -2...), aunque tengan otra placa.
         $resultados = collect();
         $idsAgregados = [];
 
@@ -86,16 +86,19 @@ new #[Layout('layouts.app')] class extends Component
                 continue;
             }
 
-            $resultados->push(['activo' => $activo, 'hijoDe' => null]);
-            $idsAgregados[$activo->id] = true;
+            $familia = $activo->familia();
+            $padre = $familia->first(fn (Activo $miembro) => $miembro->esPadre());
 
-            foreach ($activo->hijos() as $hijo) {
-                if (isset($idsAgregados[$hijo->id])) {
+            foreach ($familia as $miembro) {
+                if (isset($idsAgregados[$miembro->id])) {
                     continue;
                 }
 
-                $resultados->push(['activo' => $hijo, 'hijoDe' => $activo->numero_activo]);
-                $idsAgregados[$hijo->id] = true;
+                $resultados->push([
+                    'activo' => $miembro,
+                    'hijoDe' => $padre && $miembro->id !== $padre->id ? $padre->numero_activo : null,
+                ]);
+                $idsAgregados[$miembro->id] = true;
             }
         }
 

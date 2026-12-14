@@ -64,13 +64,23 @@ class BusquedaActivoPadreHijosTest extends TestCase
         $this->assertSame(['23084-0', '23084-1', '23084-2'], $this->numerosEncontrados('LTL02938'));
     }
 
-    public function test_buscar_placa_de_activo_hijo_no_trae_hermanos_ni_padre(): void
+    public function test_buscar_placa_de_activo_hijo_trae_toda_la_familia(): void
     {
         $this->crearActivo('23084-0', 'TANQUE DE CREMA 3', 'LTL02938');
         $this->crearActivo('23084-1', 'REDUCTOR DEL TANQUE CREMA 3', 'LM00114');
         $this->crearActivo('23084-2', 'MOTOR DEL TANQUE CREMA 3', null);
+        $this->crearActivo('230840-1', 'OTRO ACTIVO', 'XYZ');
 
-        $this->assertSame(['23084-1'], $this->numerosEncontrados('LM00114'));
+        $this->assertSame(['23084-0', '23084-1', '23084-2'], $this->numerosEncontrados('LM00114'));
+    }
+
+    public function test_activo_sin_familia_sale_solo(): void
+    {
+        $this->crearActivo('55555-0', 'ESCRITORIO', 'PL0001');
+        $this->crearActivo('ACT-SIN-FORMATO', 'SILLA', 'PL0002');
+
+        $this->assertSame(['55555-0'], $this->numerosEncontrados('PL0001'));
+        $this->assertSame(['ACT-SIN-FORMATO'], $this->numerosEncontrados('PL0002'));
     }
 
     public function test_la_vista_marca_los_hijos_como_componentes(): void
