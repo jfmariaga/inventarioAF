@@ -67,7 +67,7 @@ new #[Layout('layouts.app')] class extends Component
 
         $termino = Busqueda::sinCerosIniciales(trim($this->busquedaActivo));
 
-        return Activo::with('centroCostos')
+        $encontrados = Activo::with('centroCostos')
             ->where(function ($query) use ($termino) {
                 $query->where('numero_activo', 'like', "%{$termino}%")
                     ->orWhere('placa', 'like', "%{$termino}%");
@@ -75,6 +75,31 @@ new #[Layout('layouts.app')] class extends Component
             ->orderBy('numero_activo')
             ->limit(20)
             ->get();
+
+        // Si un resultado es activo padre (termina en -0), se traen también
+        // sus hijos (-1, -2...) justo debajo de él, aunque tengan otra placa.
+        $resultados = collect();
+        $idsAgregados = [];
+
+        foreach ($encontrados as $activo) {
+            if (isset($idsAgregados[$activo->id])) {
+                continue;
+            }
+
+            $resultados->push(['activo' => $activo, 'hijoDe' => null]);
+            $idsAgregados[$activo->id] = true;
+
+            foreach ($activo->hijos() as $hijo) {
+                if (isset($idsAgregados[$hijo->id])) {
+                    continue;
+                }
+
+                $resultados->push(['activo' => $hijo, 'hijoDe' => $activo->numero_activo]);
+                $idsAgregados[$hijo->id] = true;
+            }
+        }
+
+        return $resultados;
     }
 
     public function getOpcionesUbicacionProperty(): Collection
@@ -216,14 +241,18 @@ new #[Layout('layouts.app')] class extends Component
             />
 
             <ul class="mt-4 divide-y divide-ink-100">
-                @forelse ($this->resultadosActivo as $activo)
-                    <li>
+                @forelse ($this->resultadosActivo as $resultado)
+                    @php($activo = $resultado['activo'])
+                    <li wire:key="resultado-activo-{{ $activo->id }}" @class(['ml-6 border-l-2 border-brand-100 pl-2' => $resultado['hijoDe']])>
                         <a
                             href="{{ route('inventario.capturar', $activo) }}"
                             wire:navigate
                             class="flex items-center justify-between rounded-lg px-2 py-2.5 hover:bg-ink-50"
                         >
                             <span>
+                                @if ($resultado['hijoDe'])
+                                    <span class="block text-xs text-ink-400">Componente de {{ $resultado['hijoDe'] }}</span>
+                                @endif
                                 <span class="font-medium text-ink-900">{{ $activo->numero_activo }}</span>
                                 @if ($activo->placa)
                                     <span class="text-ink-500">— Placa {{ $activo->placa }}</span>
